@@ -1,6 +1,9 @@
+import os
+
 from litellm import completion
 
-GEMINI_KEY="AIzaSyC9e0oReu9G7H1ZBT-pRS6Sd31W493Bf6w"
+# Read the key from the environment; never commit it.
+GEMINI_KEY = os.environ["GEMINI_API_KEY"]
 
 def gemini2():
     response = completion(

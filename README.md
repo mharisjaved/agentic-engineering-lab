@@ -1,4 +1,4 @@
-# Learning Agentic AI
+# Agentic Engineering Lab
 
 A long-running learning and portfolio repository focused on **applied AI systems**, **agentic AI**, **backend AI engineering**, and **controlled tool-use harnesses**.
 
@@ -12,7 +12,7 @@ Each module is an isolated, runnable project managed with [uv](https://docs.astr
 ## Repository Structure
 
 ```text
-learn-agentic-ai/
+agentic-engineering-lab/
 ├── 00-uv/                          # uv package manager fundamentals
 ├── 01-lite-llm/uv-proj/             # LiteLLM unified LLM API gateway
 ├── 02-crewai/00-hello-crewai/      # CrewAI multi-agent framework
