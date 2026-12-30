@@ -26,6 +26,9 @@ documents.
 | 6 | [Operator approval workbench](projects/06-operator-approval-workbench) | A review screen and API where an operator approves or rejects pending actions | Local demo |
 | 7 | [Repository steward prototype](projects/07-github-repo-steward) | First prototype of a pull-request steward, local and fake-first | Closed; continued as [GitHub Steward](https://github.com/mharisjaved/github-steward) |
 
+Projects 0 to 5 are kept as snapshots of each step. Faults found later are repaired only
+in project 6, so start from that one.
+
 ## Run one
 
 Each project uses [uv](https://docs.astral.sh/uv/):
