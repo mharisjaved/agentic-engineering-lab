@@ -1,3 +1,4 @@
+from threading import Lock
 from uuid import uuid4
 
 from langgraph.types import Command
@@ -22,6 +23,7 @@ class HarnessGraphService:
     """Thin service wrapper around the checkpointed local graph."""
 
     def __init__(self) -> None:
+        self._decision_locks: dict[str, Lock] = {}
         self._graph = build_harness_graph()
 
     @staticmethod
@@ -44,6 +46,7 @@ class HarnessGraphService:
         }
 
         self._graph.invoke(initial_state, config=self._config(task_id))
+        self._decision_locks[task_id] = Lock()
         return self.get_task(task_id)
 
     def get_task(self, task_id: str) -> HarnessGraphState:
@@ -93,6 +96,28 @@ class HarnessGraphService:
         return list(state.get("audit_trail", []))
 
     def _resume_with_status(
+        self,
+        task_id: str,
+        actor: IdentityContext,
+        status: ApprovalStatus,
+        reason: str,
+    ) -> HarnessGraphState:
+        """Decide one task at a time, so that a second decision sees the first."""
+
+        decision_lock = self._decision_locks.get(task_id)
+
+        if decision_lock is None:
+            raise TaskNotFoundError(f"Task not found: {task_id}")
+
+        with decision_lock:
+            return self._resume_paused_task(
+                task_id=task_id,
+                actor=actor,
+                status=status,
+                reason=reason,
+            )
+
+    def _resume_paused_task(
         self,
         task_id: str,
         actor: IdentityContext,
