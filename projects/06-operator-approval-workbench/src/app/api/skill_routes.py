@@ -31,6 +31,7 @@ from app.proposer.fake import (
 )
 from app.skill_graph.service import (
     SkillGraphService,
+    SkillRunForbiddenError,
     SkillRunNotFoundError,
     SkillRunNotPausedError,
 )
@@ -151,6 +152,11 @@ def approve_skill_run(
             status_code=status.HTTP_409_CONFLICT,
             detail="Skill run is not paused for approval.",
         ) from exc
+    except SkillRunForbiddenError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to approve this skill run.",
+        ) from exc
 
     return skill_run_summary_from_state(
         state=state,
@@ -187,6 +193,11 @@ def reject_skill_run(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Skill run is not paused for approval.",
+        ) from exc
+    except SkillRunForbiddenError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to reject this skill run.",
         ) from exc
 
     return skill_run_summary_from_state(

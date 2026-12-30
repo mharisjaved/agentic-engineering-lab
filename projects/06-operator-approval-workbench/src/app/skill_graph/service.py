@@ -27,6 +27,10 @@ class SkillRunNotPausedError(Exception):
     """Raised when approval/rejection is requested for a non-paused run."""
 
 
+class SkillRunForbiddenError(Exception):
+    """Raised when the actor lacks the scope to approve or reject a run."""
+
+
 class SkillGraphService:
     """Thin service wrapper around the checkpointed skill execution graph."""
 
@@ -194,6 +198,17 @@ class SkillGraphService:
         if approval_request is None:
             raise SkillRunNotPausedError(
                 f"Skill run is missing approval context: {run_id}"
+            )
+
+        required_scope = (
+            "approval:approve"
+            if status == ApprovalStatus.APPROVED
+            else "approval:reject"
+        )
+
+        if required_scope not in actor.scopes:
+            raise SkillRunForbiddenError(
+                f"Approval actor lacks required scope: {required_scope}"
             )
 
         decision = ApprovalDecision(

@@ -20,7 +20,11 @@ from app.side_effects.idempotency import (
 )
 from app.side_effects.ledger import InMemorySideEffectLedger
 from app.side_effects.schemas import SideEffectStatus
-from app.skill_graph.service import SkillGraphService, SkillRunNotPausedError
+from app.skill_graph.service import (
+    SkillGraphService,
+    SkillRunForbiddenError,
+    SkillRunNotPausedError,
+)
 from app.skills.argument_schemas import ArgumentValidationStatus
 from app.skills.registry import build_default_skill_registry
 from app.skills.schemas import (
@@ -351,15 +355,16 @@ def test_invalid_approval_actor_cannot_execute_github_comment() -> None:
         identity=_admin(),
     )
 
-    failed = service.approve_run(
-        run_id=paused["run_id"],
-        approver=_viewer(),
-        reason="Viewer attempts to approve.",
-    )
+    with pytest.raises(SkillRunForbiddenError, match="approval:approve"):
+        service.approve_run(
+            run_id=paused["run_id"],
+            approver=_viewer(),
+            reason="Viewer attempts to approve.",
+        )
 
-    assert failed["status"] == TaskStatus.FAILED
-    assert "approval:approve" in failed["error_message"]
-    assert failed["tool_results"] == []
+    waiting = service.get_run(paused["run_id"])
+    assert waiting["status"] == TaskStatus.PAUSED_FOR_APPROVAL
+    assert waiting["tool_results"] == []
     assert fake_client.calls == []
 
 

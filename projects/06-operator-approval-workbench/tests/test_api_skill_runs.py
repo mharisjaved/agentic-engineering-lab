@@ -554,11 +554,11 @@ def test_approve_skill_run_uses_server_derived_identity(monkeypatch) -> None:
         json={"reason": "Client claims this is approved."},
     )
 
-    assert response.status_code == 200
+    assert response.status_code == 403
 
-    body = response.json()
-    assert body["status"] == "failed"
-    assert "approval:approve" in body["error_message"]
+    body = client.get(f"/skill-runs/{run_id}").json()
+    assert body["status"] == "paused_for_approval"
+    assert body["approval_status"] == "pending"
     assert body["execution"] == {
         "attempted_step_count": 0,
         "completed_step_count": 0,
