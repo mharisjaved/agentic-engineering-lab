@@ -101,6 +101,13 @@
     parent.appendChild(row);
   }
 
+  function formatTarget(target) {
+    if (!target) {
+      return null;
+    }
+    return `${target.repository ?? "unknown"} #${target.issue_number ?? "unknown"}`;
+  }
+
   function appendSection(parent, title) {
     const section = document.createElement("section");
     section.className = "detail-section";
@@ -237,7 +244,7 @@
     appendField(currentStatus, "Risk", approval ? approval.risk_level : null);
     appendField(currentStatus, "Policy", approval ? approval.policy_status : null);
     appendField(currentStatus, "Tool", status.tool_name || base.tool_name);
-    appendField(currentStatus, "Target", status.target || base.target);
+    appendField(currentStatus, "Target", formatTarget(status.target || base.target));
     appendField(currentStatus, "Side effect ID", status.side_effect_id);
     appendField(currentStatus, "Args hash", status.args_hash);
     appendField(currentStatus, "Can approve", status.can_approve);
