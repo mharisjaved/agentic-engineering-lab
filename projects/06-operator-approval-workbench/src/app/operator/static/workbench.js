@@ -328,7 +328,6 @@
       return;
     }
 
-    selectedApprovalId = approvalId;
     setMessage("Loading approval detail.", false);
 
     try {
