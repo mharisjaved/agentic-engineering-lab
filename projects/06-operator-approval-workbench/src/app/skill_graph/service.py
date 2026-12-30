@@ -1,3 +1,4 @@
+from threading import Lock
 from uuid import uuid4
 
 from langgraph.types import Command
@@ -43,6 +44,7 @@ class SkillGraphService:
         allowed_github_comment_repositories: tuple[str, ...] | None = None,
     ) -> None:
         self._run_ids: set[str] = set()
+        self._decision_locks: dict[str, Lock] = {}
         self._graph = build_skill_execution_graph(
             proposer=proposer,
             github_issue_comment_client=github_issue_comment_client,
@@ -88,6 +90,7 @@ class SkillGraphService:
         }
 
         self._graph.invoke(initial_state, config=self._config(run_id))
+        self._decision_locks[run_id] = Lock()
         self._run_ids.add(run_id)
         return self.get_run(run_id)
 
@@ -151,6 +154,28 @@ class SkillGraphService:
         return list(state.get("audit_trail", []))
 
     def _resume_with_status(
+        self,
+        run_id: str,
+        actor: IdentityContext,
+        status: ApprovalStatus,
+        reason: str,
+    ) -> SkillGraphState:
+        """Decide one run at a time, so that a second decision sees the first."""
+
+        decision_lock = self._decision_locks.get(run_id)
+
+        if decision_lock is None:
+            raise SkillRunNotFoundError(f"Skill run not found: {run_id}")
+
+        with decision_lock:
+            return self._resume_paused_run(
+                run_id=run_id,
+                actor=actor,
+                status=status,
+                reason=reason,
+            )
+
+    def _resume_paused_run(
         self,
         run_id: str,
         actor: IdentityContext,
