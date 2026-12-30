@@ -48,13 +48,11 @@ def test_viewer_cannot_approve_paused_trigger_task() -> None:
         json={"reason": "Viewer attempting approval."},
     )
 
-    assert response.status_code == 200
+    assert response.status_code == 403
 
-    body = response.json()
-    assert body["task_id"] == paused["task_id"]
-    assert body["status"] == "failed"
-    assert body["requires_approval"] is False
-    assert "approval:approve" in body["error_message"]
+    body = client.get(f"/tasks/{paused['task_id']}").json()
+    assert body["status"] == "paused_for_approval"
+    assert body["requires_approval"] is True
 
     audit_response = client.get(f"/tasks/{paused['task_id']}/audit")
     event_types = [

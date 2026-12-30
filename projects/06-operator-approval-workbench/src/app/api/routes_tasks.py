@@ -15,6 +15,7 @@ from app.api.schemas import (
 )
 from app.graph.service import (
     HarnessGraphService,
+    TaskForbiddenError,
     TaskNotFoundError,
     TaskNotPausedError,
 )
@@ -90,6 +91,11 @@ def approve_task(
             status_code=status.HTTP_409_CONFLICT,
             detail="Task is not paused for approval.",
         ) from exc
+    except TaskForbiddenError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to approve this task.",
+        ) from exc
 
     return task_summary_from_state(state)
 
@@ -123,6 +129,11 @@ def reject_task(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Task is not paused for approval.",
+        ) from exc
+    except TaskForbiddenError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to reject this task.",
         ) from exc
 
     return task_summary_from_state(state)

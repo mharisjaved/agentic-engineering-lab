@@ -19,6 +19,10 @@ class TaskNotPausedError(Exception):
     """Raised when approval/rejection is requested for a non-paused task."""
 
 
+class TaskForbiddenError(Exception):
+    """Raised when the actor lacks the scope to approve or reject a task."""
+
+
 class HarnessGraphService:
     """Thin service wrapper around the checkpointed local graph."""
 
@@ -136,6 +140,17 @@ class HarnessGraphService:
         if approval_request is None:
             raise TaskNotPausedError(
                 f"Task is missing approval context and cannot be resumed: {task_id}"
+            )
+
+        required_scope = (
+            "approval:approve"
+            if status == ApprovalStatus.APPROVED
+            else "approval:reject"
+        )
+
+        if required_scope not in actor.scopes:
+            raise TaskForbiddenError(
+                f"Approval actor lacks required scope: {required_scope}"
             )
 
         decision = ApprovalDecision(
