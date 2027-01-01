@@ -1,5 +1,7 @@
 # Approval-Gated Agent Harness
 
+[![checks](https://github.com/mharisjaved/approval-gated-agent-harness/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/mharisjaved/approval-gated-agent-harness/actions/workflows/checks.yml)
+
 A sequence of Python projects that test one idea:
 
 > The model proposes. The harness decides.
@@ -38,6 +40,9 @@ cd projects/03-durable-side-effect-ledger
 uv sync
 uv run pytest
 ```
+
+The tests of every project also run on GitHub for each pull request and each push to
+`main`.
 
 ## Limits
 

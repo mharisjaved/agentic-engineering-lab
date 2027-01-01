@@ -1,0 +1,92 @@
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to a pull request replaces the run before it. On main every run
+# finishes.
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+# No test here needs a key or a real service. Each project has a job of its
+# own, with the folder's name.
+jobs:
+  project:
+    name: ${{ matrix.project }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - 00-identity-aware-agent-harness
+          - 01-llm-proposed-skill-runner
+          - 02-approval-gated-github-tool-harness
+          - 03-durable-side-effect-ledger
+          - 04-approval-gated-real-github-comment-adapter
+          - 06-operator-approval-workbench
+    defaults:
+      run:
+        working-directory: projects/${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.13.1
+          enable-cache: false
+      # Without node, some tests of the workbench page would be skipped.
+      - if: matrix.project == '06-operator-approval-workbench'
+        run: node --version
+      # The Python version comes from the project's .python-version.
+      - run: uv sync --locked
+      - run: uv run pytest
+      - run: uv run ruff check .
+
+  # Project 5 has no package of its own. Its tests use project 4's.
+  release-gate:
+    name: 05-real-mode-smoke-evidence-release-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: projects/04-approval-gated-real-github-comment-adapter
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.13.1
+          enable-cache: false
+      - run: uv sync --locked
+      - run: uv run pytest ../05-real-mode-smoke-evidence-release-gate/tests
+
+  # Project 7 has no pyproject.toml. It needs only Python and pytest.
+  repo-steward:
+    name: 07-github-repo-steward
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: projects/07-github-repo-steward
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.13.1
+          enable-cache: false
+      - run: uv venv --python 3.13
+      - run: uv pip install pytest==9.0.3
+      - run: uv run --no-project python -m pytest tests
+        env:
+          PYTHONPATH: src
